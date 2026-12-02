@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { PostCustomerComponent } from './post-customer.component';
 import { CustomerService } from '../../service/customer.service';
 
@@ -25,10 +25,6 @@ describe('PostCustomerComponent', () => {
 
     router = TestBed.inject(Router);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);
-    spyOn(window, 'alert');
-    spyOn(console, 'error');
-    spyOn(console, 'warn');
-    spyOn(console, 'log');
 
     fixture = TestBed.createComponent(PostCustomerComponent);
     component = fixture.componentInstance;
@@ -40,7 +36,7 @@ describe('PostCustomerComponent', () => {
   });
 
   it('should validate the name length', () => {
-    const name = component.postCustomerForm.get('name')!;
+    const name = component.postCustomerForm.controls.name;
     name.setValue('ab');
     expect(name.errors?.['minlength']).toBeTruthy();
     name.setValue('abc');
@@ -48,7 +44,7 @@ describe('PostCustomerComponent', () => {
   });
 
   it('should reject emails without a valid domain', () => {
-    const email = component.postCustomerForm.get('email')!;
+    const email = component.postCustomerForm.controls.email;
     email.setValue('racha.cuca@example');
     expect(email.invalid).toBeTrue();
     email.setValue('racha.cuca@example.com.br');
@@ -56,18 +52,28 @@ describe('PostCustomerComponent', () => {
   });
 
   it('should reject malformed phone numbers', () => {
-    const phone = component.postCustomerForm.get('phone')!;
+    const phone = component.postCustomerForm.controls.phone;
     phone.setValue('abc');
     expect(phone.errors?.['pattern']).toBeTruthy();
     phone.setValue('+55 11 91234-5678');
     expect(phone.valid).toBeTrue();
   });
 
+  it('should show field errors in the page after a failed submit', () => {
+    component.postCustomer();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Name is required.');
+    expect(text).toContain('Email is required.');
+    expect(text).toContain('Phone is required.');
+  });
+
   it('should not call the API when the form is invalid', () => {
     component.postCustomer();
 
     expect(service.postCustomer).not.toHaveBeenCalled();
-    expect(component.postCustomerForm.get('name')!.touched).toBeTrue();
+    expect(component.postCustomerForm.controls.name.touched).toBeTrue();
   });
 
   it('should submit a valid form and go back to the list', () => {
@@ -76,24 +82,54 @@ describe('PostCustomerComponent', () => {
 
     component.postCustomer();
 
-    expect(service.postCustomer).toHaveBeenCalledWith(validValue as any);
+    expect(service.postCustomer).toHaveBeenCalledWith(validValue);
     expect(router.navigateByUrl).toHaveBeenCalledWith('/');
   });
 
-  it('should expose the server error message when the API rejects the request', () => {
+  it('should disable the save button while the request is in flight', () => {
+    service.postCustomer.and.returnValue(NEVER);
+    component.postCustomerForm.setValue(validValue);
+
+    component.postCustomer();
+    fixture.detectChanges();
+
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(button.disabled).toBeTrue();
+  });
+
+  it('should show the field errors returned by the API', () => {
     service.postCustomer.and.returnValue(
-      throwError(() => ({ error: { message: 'Validation failed' } }))
+      throwError(() => ({ error: { message: 'Validation failed', errors: { email: 'Email must be valid' } } }))
     );
     component.postCustomerForm.setValue(validValue);
 
     component.postCustomer();
 
-    expect(component.serverError).toBe('Validation failed');
+    expect(component.serverError).toBe('Email must be valid');
+    expect(component.saving).toBeFalse();
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
-  it('should fall back to a generic message when the server gives none', () => {
+  it('should show the API message when there are no field errors', () => {
+    service.postCustomer.and.returnValue(throwError(() => ({ error: { message: 'Validation failed' } })));
+    component.postCustomerForm.setValue(validValue);
+
+    component.postCustomer();
+
+    expect(component.serverError).toBe('Validation failed');
+  });
+
+  it('should explain that the server is unreachable', () => {
     service.postCustomer.and.returnValue(throwError(() => ({ status: 0 })));
+    component.postCustomerForm.setValue(validValue);
+
+    component.postCustomer();
+
+    expect(component.serverError).toContain('Could not reach the server');
+  });
+
+  it('should fall back to a generic message for unknown errors', () => {
+    service.postCustomer.and.returnValue(throwError(() => ({ status: 500 })));
     component.postCustomerForm.setValue(validValue);
 
     component.postCustomer();
