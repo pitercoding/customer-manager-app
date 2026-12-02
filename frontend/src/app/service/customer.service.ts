@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Customer } from './customer';
+import { Customer, CustomerPayload } from './customer';
 import { environment } from '../../environments/environment';
 
 const BASE_URL = environment.apiBaseUrl;
@@ -13,28 +13,28 @@ export class CustomerService {
 
   constructor(private http: HttpClient) {}
 
-  // POST - create new customer //
-  postCustomer(customer: Customer): Observable<Customer> {
+  // POST - create new customer
+  postCustomer(customer: CustomerPayload): Observable<Customer> {
     return this.http.post<Customer>(`${BASE_URL}/api/customer`, customer);
   }
 
-  // GET - all customers //
-  getAllCustomer(): Observable<any> {
-    return this.http.get(BASE_URL + "/api/customers");
+  // GET - all customers
+  getAllCustomer(): Observable<Customer[]> {
+    return this.http.get<Customer[]>(`${BASE_URL}/api/customers`);
   }
 
-  // GET by ID //
-  getCustomerById(id: number): Observable<any> {
-    return this.http.get(BASE_URL + "/api/customer/" + id);
+  // GET - customer by id
+  getCustomerById(id: number): Observable<Customer> {
+    return this.http.get<Customer>(`${BASE_URL}/api/customer/${id}`);
   }
 
-   // UPDATE - by ID //
-  updateCustomer(id: number, customer: any): Observable<any> {
-    return this.http.put(BASE_URL + "/api/customer/" + id, customer);
+  // PUT - update customer by id
+  updateCustomer(id: number, customer: CustomerPayload): Observable<Customer> {
+    return this.http.put<Customer>(`${BASE_URL}/api/customer/${id}`, customer);
   }
 
-  // DELETE - by ID //
-  deleteCustomer(id: number): Observable<any> {
-    return this.http.delete(BASE_URL + "/api/customer/" + id);
+  // DELETE - delete customer by id
+  deleteCustomer(id: number): Observable<void> {
+    return this.http.delete<void>(`${BASE_URL}/api/customer/${id}`);
   }
 }

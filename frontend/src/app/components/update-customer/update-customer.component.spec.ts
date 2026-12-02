@@ -27,9 +27,6 @@ describe('UpdateCustomerComponent', () => {
 
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
-    spyOn(window, 'alert');
-    spyOn(console, 'error');
-    spyOn(console, 'log');
 
     fixture = TestBed.createComponent(UpdateCustomerComponent);
     component = fixture.componentInstance;
@@ -45,17 +42,40 @@ describe('UpdateCustomerComponent', () => {
       email: 'tripa.seca@example.com',
       phone: '+5511933333333',
     });
+    expect(component.loading).toBeFalse();
   });
 
-  it('should not call the API when the id is not numeric', async () => {
+  it('should show an error and no form when the id is not numeric', async () => {
     await setup('abc');
 
     expect(service.getCustomerById).not.toHaveBeenCalled();
+    expect(component.loadError).toBe('Invalid customer id.');
+    expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
+  });
+
+  it('should show the API message when the customer does not exist', async () => {
+    service = jasmine.createSpyObj<CustomerService>('CustomerService', ['getCustomerById', 'updateCustomer']);
+    service.getCustomerById.and.returnValue(
+      throwError(() => ({ status: 404, error: { message: 'Customer not found with id 7' } }))
+    );
+    await TestBed.configureTestingModule({
+      imports: [UpdateCustomerComponent],
+      providers: [
+        provideRouter([]),
+        { provide: CustomerService, useValue: service },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '7' } } } },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(UpdateCustomerComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.loadError).toBe('Customer not found with id 7');
+    expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
   });
 
   it('should not submit an invalid form', async () => {
     await setup('7');
-    component.updateCustomerForm.get('email')!.setValue('not-an-email');
+    component.updateCustomerForm.controls.email.setValue('not-an-email');
 
     component.updateCustomer();
 
@@ -65,7 +85,7 @@ describe('UpdateCustomerComponent', () => {
   it('should submit changes and go back to the list', async () => {
     await setup('7');
     service.updateCustomer.and.returnValue(of({ ...customer, name: 'Tripa Seca Jr' }));
-    component.updateCustomerForm.get('name')!.setValue('Tripa Seca Jr');
+    component.updateCustomerForm.controls.name.setValue('Tripa Seca Jr');
 
     component.updateCustomer();
 
@@ -86,6 +106,7 @@ describe('UpdateCustomerComponent', () => {
     component.updateCustomer();
 
     expect(component.serverError).toBe('Customer not found with id 7');
+    expect(component.saving).toBeFalse();
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });

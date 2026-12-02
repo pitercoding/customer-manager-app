@@ -118,6 +118,63 @@ td .btn-delete {
   transform: translateY(-1px);
 }
 
+td .btn-cancel {
+  width: 100%;
+  padding: 8px 0;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  display: block;
+  margin: 6px 0;
+  max-width: 120px;
+  background-color: #6b6257;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+td .btn-cancel:hover {
+  background-color: #574f46;
+  transform: translateY(-1px);
+}
+
+.confirm-text {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.state-message {
+  margin: 24px 0 8px;
+  padding: 18px;
+  text-align: center;
+  color: var(--muted);
+  background: #fff;
+  border: 1px dashed var(--card-border);
+  border-radius: 12px;
+}
+
+.state-message .hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.82rem;
+}
+
+.state-message .btn-new {
+  margin: 8px 0 0;
+}
+
+.state-error {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+button:focus-visible {
+  outline: 3px solid rgba(11, 79, 108, 0.45);
+  outline-offset: 2px;
+}
+
 @media (max-width: 720px) {
   .table-container {
     padding: 16px;
@@ -188,7 +245,8 @@ td .btn-delete {
   }
 
   td .btn-update,
-  td .btn-delete {
+  td .btn-delete,
+  td .btn-cancel {
     max-width: 100%;
   }
 }

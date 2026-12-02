@@ -5,3 +5,6 @@ export interface Customer {
   email: string;
   phone: string;
 }
+
+// Data sent to the API when creating or updating a customer (the id is assigned by the server)
+export type CustomerPayload = Omit<Customer, 'id'>;
