@@ -1,9 +1,11 @@
 package com.pitergomes.service;
 
 import com.pitergomes.entity.Customer;
+import com.pitergomes.exception.CustomerNotFoundException;
 import com.pitergomes.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -14,6 +16,8 @@ public class CustomerService {
     private final CustomerRepository customerRepository;
 
     public Customer postCustomer(Customer customer) {
+        // Ignore any client-supplied id so a POST always creates a new row
+        customer.setId(null);
         return customerRepository.save(customer);
     }
 
@@ -22,14 +26,24 @@ public class CustomerService {
     }
 
     public Customer getCustomerById(Long id) {
-        return customerRepository.findById(id).orElse(null);
+        return customerRepository.findById(id)
+                .orElseThrow(() -> new CustomerNotFoundException(id));
     }
 
+    @Transactional
     public void deleteCustomer(Long id) {
+        if (!customerRepository.existsById(id)) {
+            throw new CustomerNotFoundException(id);
+        }
         customerRepository.deleteById(id);
     }
 
-    public Customer updateCustomer(Customer customer) {
-        return customerRepository.save(customer);
+    @Transactional
+    public Customer updateCustomer(Long id, Customer data) {
+        Customer existing = getCustomerById(id);
+        existing.setName(data.getName());
+        existing.setEmail(data.getEmail());
+        existing.setPhone(data.getPhone());
+        return customerRepository.save(existing);
     }
 }

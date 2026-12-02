@@ -2,10 +2,10 @@ package com.pitergomes.controller;
 
 import com.pitergomes.entity.Customer;
 import com.pitergomes.service.CustomerService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -17,44 +17,28 @@ public class CustomerController {
     private final CustomerService customerService;
 
     @PostMapping("/customer")
-    public Customer postCustomer(@Valid @RequestBody Customer customer){
+    public Customer postCustomer(@Valid @RequestBody Customer customer) {
         return customerService.postCustomer(customer);
     }
 
     @GetMapping("/customers")
-    public List<Customer> getAllCustomer(){
-       return customerService.getAllCustomer();
+    public List<Customer> getAllCustomer() {
+        return customerService.getAllCustomer();
     }
 
     @GetMapping("/customer/{id}")
-    public ResponseEntity<Customer> getCustomerById(@PathVariable Long id) {
-        Customer customer = customerService.getCustomerById(id);
-        if (customer == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(customer);
+    public Customer getCustomerById(@PathVariable Long id) {
+        return customerService.getCustomerById(id);
     }
 
     @DeleteMapping("/customer/{id}")
-    public ResponseEntity<?> deleteCustomer(@PathVariable Long id) {
-        Customer existingCustomer = customerService.getCustomerById(id);
-        if (existingCustomer == null) {
-            return ResponseEntity.notFound().build();
-        }
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCustomer(@PathVariable Long id) {
         customerService.deleteCustomer(id);
-        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/customer/{id}")
-    public ResponseEntity<Customer> updateCustomer(@PathVariable Long id, @Valid @RequestBody Customer customer) {
-        Customer existingCustomer = customerService.getCustomerById(id);
-        if (existingCustomer == null) {
-            return ResponseEntity.notFound().build();
-        }
-        existingCustomer.setName(customer.getName());
-        existingCustomer.setEmail(customer.getEmail());
-        existingCustomer.setPhone(customer.getPhone());
-        Customer updatedCustomer = customerService.updateCustomer(existingCustomer);
-        return  ResponseEntity.ok(updatedCustomer);
+    public Customer updateCustomer(@PathVariable Long id, @Valid @RequestBody Customer customer) {
+        return customerService.updateCustomer(id, customer);
     }
 }
