@@ -18,6 +18,9 @@ updates:
       # Spring Boot major upgrades are migrations; do them manually
       - dependency-name: "org.springframework.boot:*"
         update-types: ["version-update:semver-major"]
+      # springdoc 3.x targets Spring Boot 4; stay on 2.x while the project is on Spring Boot 3
+      - dependency-name: "org.springdoc:*"
+        update-types: ["version-update:semver-major"]
 
   # Frontend: Angular, RxJS, Karma/Jasmine, TypeScript
   - package-ecosystem: npm
@@ -41,6 +44,13 @@ updates:
       - dependency-name: "@angular/*"
         update-types: ["version-update:semver-major"]
       - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # zone.js is pinned by Angular (peerDependency); it moves with the Angular upgrade
+      - dependency-name: zone.js
+      # Karma/Jasmine tooling: majors need a manual check against the Angular test setup
+      - dependency-name: jasmine-core
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/jasmine"
         update-types: ["version-update:semver-major"]
 
   # Backend Docker image (Maven build stage and JRE runtime stage)
