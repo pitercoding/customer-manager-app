@@ -1,0 +1,60 @@
+<div class="table-container">
+  <div class="topbar">
+    <div class="app-title">
+      <span class="app-kicker">Customer Manager</span>
+      <h1>Customers</h1>
+    </div>
+    <button type="button" class="btn-new" routerLink="/customers/new">New customer</button>
+  </div>
+
+  @if (deleteError) {
+    <p class="state-message state-error" role="alert">{{ deleteError }}</p>
+  }
+
+  @if (loading) {
+    <p class="state-message" role="status">
+      Loading customers...
+      <span class="hint">The free-tier server can take up to a minute to wake up.</span>
+    </p>
+  } @else if (loadError) {
+    <div class="state-message state-error" role="alert">
+      <p>{{ loadError }}</p>
+      <button type="button" class="btn-new" (click)="loadCustomers()">Try again</button>
+    </div>
+  } @else if (customers.length === 0) {
+    <p class="state-message">No customers yet. Click "New customer" to add the first one.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (customer of customers; track customer.id) {
+          <tr>
+            <td data-label="Name">{{ customer.name }}</td>
+            <td data-label="Email">{{ customer.email }}</td>
+            <td data-label="Phone">{{ customer.phone }}</td>
+            <td data-label="Action">
+              @if (pendingDeleteId === customer.id) {
+                <span class="confirm-text">Delete this customer?</span>
+                <button type="button" class="btn-delete" (click)="deleteCustomer(customer.id)"
+                        [attr.aria-label]="'Confirm deleting ' + customer.name">Confirm</button>
+                <button type="button" class="btn-cancel" (click)="cancelDelete()">Cancel</button>
+              } @else {
+                <button type="button" class="btn-update" [routerLink]="['/customers', customer.id, 'edit']"
+                        [attr.aria-label]="'Update ' + customer.name">Update</button>
+                <button type="button" class="btn-delete" (click)="requestDelete(customer.id)"
+                        [attr.aria-label]="'Delete ' + customer.name">Delete</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

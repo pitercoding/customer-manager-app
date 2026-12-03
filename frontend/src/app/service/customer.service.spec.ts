@@ -21,7 +21,7 @@ describe('CustomerService', () => {
   afterEach(() => http.verify());
 
   it('should POST a new customer', () => {
-    service.postCustomer(customer).subscribe((res) => expect(res).toEqual(customer));
+    service.createCustomer(customer).subscribe((res) => expect(res).toEqual(customer));
 
     const req = http.expectOne(`${api}/api/customer`);
     expect(req.request.method).toBe('POST');
@@ -30,7 +30,7 @@ describe('CustomerService', () => {
   });
 
   it('should GET all customers', () => {
-    service.getAllCustomer().subscribe((res) => expect(res).toEqual([customer]));
+    service.getCustomers().subscribe((res) => expect(res).toEqual([customer]));
 
     const req = http.expectOne(`${api}/api/customers`);
     expect(req.request.method).toBe('GET');
@@ -38,7 +38,7 @@ describe('CustomerService', () => {
   });
 
   it('should GET a customer by id', () => {
-    service.getCustomerById(1).subscribe((res) => expect(res).toEqual(customer));
+    service.getCustomer(1).subscribe((res) => expect(res).toEqual(customer));
 
     const req = http.expectOne(`${api}/api/customer/1`);
     expect(req.request.method).toBe('GET');
@@ -64,7 +64,7 @@ describe('CustomerService', () => {
 
   it('should propagate HTTP errors to the caller', () => {
     let status = 0;
-    service.getCustomerById(99).subscribe({ error: (err) => (status = err.status) });
+    service.getCustomer(99).subscribe({ error: (err) => (status = err.status) });
 
     http.expectOne(`${api}/api/customer/99`).flush(
       { message: 'Customer not found with id 99' },

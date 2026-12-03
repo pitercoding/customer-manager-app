@@ -8,6 +8,6 @@ import { RouterOutlet } from '@angular/router';
   styleUrls: ['./app.css']
 })
 export class App {
-  protected readonly title = signal('crud_angular');
+  protected readonly title = signal('customer-manager');
 }
 
