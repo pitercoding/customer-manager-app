@@ -4,10 +4,12 @@ import com.pitercoding.customermanager.entity.Customer;
 import com.pitercoding.customermanager.exception.CustomerNotFoundException;
 import com.pitercoding.customermanager.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -21,8 +23,11 @@ public class CustomerService {
         return customerRepository.save(customer);
     }
 
-    public List<Customer> getCustomers() {
-        return customerRepository.findAll();
+    public Page<Customer> getCustomers(int page, int size) {
+        // Fixed, deterministic order so pages do not overlap or skip rows between requests
+        Sort sort = Sort.by(Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
+        Pageable pageable = PageRequest.of(page, size, sort);
+        return customerRepository.findAll(pageable);
     }
 
     public Customer getCustomer(Long id) {

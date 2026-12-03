@@ -5,6 +5,10 @@ import com.pitercoding.customermanager.exception.CustomerNotFoundException;
 import com.pitercoding.customermanager.repository.CustomerRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -48,10 +52,20 @@ class CustomerServiceTest {
     }
 
     @Test
-    void getCustomersReturnsRepositoryContent() {
-        when(repository.findAll()).thenReturn(List.of(customer(1L, "Racha Cuca")));
+    void getCustomersReturnsTheRequestedPageSortedByNameThenId() {
+        when(repository.findAll(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(customer(1L, "Racha Cuca"))));
 
-        assertThat(service.getCustomers()).hasSize(1);
+        Page<Customer> result = service.getCustomers(2, 10);
+
+        assertThat(result.getContent()).hasSize(1);
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).findAll(captor.capture());
+        Pageable pageable = captor.getValue();
+        assertThat(pageable.getPageNumber()).isEqualTo(2);
+        assertThat(pageable.getPageSize()).isEqualTo(10);
+        assertThat(pageable.getSort().getOrderFor("name").isIgnoreCase()).isTrue();
+        assertThat(pageable.getSort().getOrderFor("id")).isNotNull();
     }
 
     @Test

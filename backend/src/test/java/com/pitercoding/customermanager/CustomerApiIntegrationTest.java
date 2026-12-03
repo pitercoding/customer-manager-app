@@ -36,25 +36,25 @@ class CustomerApiIntegrationTest {
     void customerLifecycle() throws Exception {
         String body = "{\"name\":\"Alma Negra\",\"email\":\"alma.negra@example.com\",\"phone\":\"+5511912345678\"}";
 
-        MvcResult created = mockMvc.perform(post("/api/customer")
+        MvcResult created = mockMvc.perform(post("/api/customers")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andReturn();
         String id = created.getResponse().getContentAsString().replaceAll(".*\"id\":(\\d+).*", "$1");
         assertThat(id).matches("\\d+");
 
-        mockMvc.perform(get("/api/customer/" + id))
+        mockMvc.perform(get("/api/customers/" + id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Alma Negra"));
 
-        mockMvc.perform(put("/api/customer/" + id)
+        mockMvc.perform(put("/api/customers/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("Alma Negra", "Alma Negra Jr")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Alma Negra Jr"));
 
-        mockMvc.perform(delete("/api/customer/" + id)).andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/customer/" + id)).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/customers/" + id)).andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/customers/" + id)).andExpect(status().isNotFound());
     }
 }

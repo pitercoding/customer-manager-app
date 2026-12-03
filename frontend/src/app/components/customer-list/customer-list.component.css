@@ -170,6 +170,42 @@ td .btn-cancel:hover {
   border-color: var(--danger);
 }
 
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pager-info {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.btn-pager {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+
+.btn-pager:hover:not(:disabled) {
+  background-color: var(--primary-strong);
+  transform: translateY(-1px);
+}
+
+.btn-pager:disabled {
+  background-color: #b9b2a6;
+  cursor: not-allowed;
+}
+
 button:focus-visible {
   outline: 3px solid rgba(11, 79, 108, 0.45);
   outline-offset: 2px;
