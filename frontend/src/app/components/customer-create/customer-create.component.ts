@@ -3,13 +3,14 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CustomerService } from '../../service/customer.service';
 import { buildCustomerForm, extractServerError } from '../../shared/customer-form';
+import { CustomerFormFieldsComponent } from '../../shared/customer-form-fields/customer-form-fields.component';
 
 @Component({
   selector: 'app-customer-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CustomerFormFieldsComponent],
   templateUrl: './customer-create.component.html',
-  styleUrls: ['./customer-create.component.css']
+  styleUrls: ['../../shared/customer-form-page.css']
 })
 export class CustomerCreateComponent {
 
@@ -19,10 +20,6 @@ export class CustomerCreateComponent {
   customerForm = buildCustomerForm(inject(NonNullableFormBuilder));
   serverError: string | null = null;
   saving = false;
-
-  get fields() {
-    return this.customerForm.controls;
-  }
 
   save() {
     this.serverError = null;

@@ -3,13 +3,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { CustomerService } from '../../service/customer.service';
 import { buildCustomerForm, extractServerError } from '../../shared/customer-form';
+import { CustomerFormFieldsComponent } from '../../shared/customer-form-fields/customer-form-fields.component';
 
 @Component({
   selector: 'app-customer-edit',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, CustomerFormFieldsComponent],
   templateUrl: './customer-edit.component.html',
-  styleUrls: ['./customer-edit.component.css'],
+  styleUrls: ['../../shared/customer-form-page.css'],
 })
 export class CustomerEditComponent implements OnInit {
 
@@ -23,10 +24,6 @@ export class CustomerEditComponent implements OnInit {
   loadError: string | null = null;
   serverError: string | null = null;
   saving = false;
-
-  get fields() {
-    return this.customerForm.controls;
-  }
 
   ngOnInit(): void {
     const idParam = this.activatedRoute.snapshot.paramMap.get('id');
