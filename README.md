@@ -1,134 +1,309 @@
-﻿<h1 align="center">Customer Manager App (PT-BR)</h1>
+﻿<!-- markdownlint-disable MD033 MD034 MD036 MD060 -->
+<h1 align="center">Customer Manager App</h1>
 
 <p align="center">
-  <strong>Languages:</strong><br>
-  <a href="README.md">Português</a> |
-  <a href="README.en.md">English</a>
+  Create, list, update and delete customers, with paginated lists and validation on both sides.<br>
+  A full-stack portfolio project built with Angular, Spring Boot and PostgreSQL.
 </p>
 
-O **Customer Manager App** é uma aplicação **Full Stack** para gerenciar clientes de forma simples e moderna.
+<p align="center">
+  <a href="https://customer-manager-prod.vercel.app/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-2ea44f"></a>
+  <a href="https://github.com/pitercoding/customer-manager-app/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/pitercoding/customer-manager-app/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
-Gerencie clientes com um CRUD moderno, formulários reativos, Angular, Spring Boot e PostgreSQL.
+<p align="center">
+  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?logo=springboot&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Flyway" src="https://img.shields.io/badge/Flyway-CC0200?logo=flyway&logoColor=white">
+  <img alt="Angular" src="https://img.shields.io/badge/Angular-20-DD0031?logo=angular&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white">
+  <img alt="Render" src="https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=black">
+  <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white">
+  <img alt="Neon" src="https://img.shields.io/badge/Neon-00E599?logo=neon&logoColor=black">
+</p>
 
 ---
 
-## **Como rodar o projeto**
+## What is Customer Manager App?
 
-### **Ambientes**
+Customer Manager App is a small web application to keep a list of customers (name, email and phone). You can add, edit and delete customers, and the list is paginated (10 per page) and sorted by name.
 
-- **Local:** usa `application-local.properties` e PostgreSQL local.
-- **Produção:** usa `application-prod.properties` e PostgreSQL no Render (env vars).
+It was built to show how I design and ship a complete application: a REST API with validation and a versioned database, a typed Angular client with reactive forms, automated tests, CI and a live deployment on free plans.
 
-### **Pré-requisitos**
+## Try it online
 
-- Java 21
-- Node.js 18+
-- Angular CLI instalado globalmente (`npm install -g @angular/cli`)
-- PostgreSQL em execução
+| | Link |
+|---|---|
+| **App** | https://customer-manager-prod.vercel.app/ |
+| **API documentation (Swagger)** | https://customer-manager-app-backend.onrender.com/swagger-ui.html |
+| **API health check** | https://customer-manager-app-backend.onrender.com/actuator/health |
 
-### **1. Configurar o Banco de Dados (Local)**
+**Good to know before you open it**
 
-Crie um banco no PostgreSQL:
+- **The first request can take up to a minute.** The backend runs on a free Render plan that sleeps after about 15 minutes without traffic. The database (Neon free tier) also suspends when idle. After the wake-up, the app responds quickly.
+- **The demo is public and shared.** There is no login: anyone can create, change or delete customers, so the data you see may have been changed by someone else. All data is fictional, so please do not enter personal information.
 
-```sql
-CREATE DATABASE localhost_customer_manager_app;
+## Screenshots
+
+| Customer list | Add customer | Update customer |
+|---|---|---|
+| ![Customer list](docs/screenshots/customer-list.jpg) | ![Form to add a customer](docs/screenshots/add-customer.jpg) | ![Form to update a customer](docs/screenshots/update-customer.jpg) |
+
+## Features
+
+**For the user**
+
+- List customers, 10 per page, sorted by name, with Previous and Next buttons (shown only when there is more than one page).
+- Create and edit customers with a form that validates name, email and phone as you type.
+- Delete a customer after an inline confirmation.
+- Clear feedback: loading and empty states, field-level validation messages, and readable errors with a retry button when the server cannot be reached.
+
+**For the engineer**
+
+- REST API with Bean Validation and a single JSON error format (400, 404, 405, 500).
+- Paginated endpoint with a stable response shape (`PageResponse`) and validated `page` and `size` parameters.
+- Versioned database schema with Flyway; Hibernate only validates it.
+- Interactive API documentation (OpenAPI / Swagger UI) and a health endpoint used by the hosting platform.
+- Backend and frontend test suites (35 and 46 tests) running in GitHub Actions, plus Dependabot for dependency updates.
+- A Docker image for the backend and Docker Compose to start the database and the API with one command.
+
+## Business rules
+
+- **Name:** required, 3 to 100 characters.
+- **Email:** required, valid format with a domain (for example `.com` or `.com.br`), up to 150 characters.
+- **Phone:** required, up to 20 characters, digits with an optional `+`, parentheses, spaces, dots and dashes.
+- The same rules are checked in the form and again by the API, which is the source of truth.
+- The `id` is always generated by the server; an `id` sent in a request body is ignored.
+- Lists are sorted by name (case-insensitive), then by `id`. `size` can be 1 to 100 (default 10).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User([Browser]) -->|HTTPS| Web["Angular app<br/>(Vercel)"]
+    Web -->|REST / JSON| Api["Spring Boot API<br/>(Render, Docker)"]
+    Api -->|JDBC| Db[("PostgreSQL<br/>(Neon)")]
 ```
 
-As credenciais locais ficam em `backend/src/main/resources/application-local.properties`.
+- **Frontend:** Angular standalone components with typed reactive forms. The create and edit screens share the same form fields component, and a single service wraps the HTTP calls.
+- **Backend:** layered Spring Boot application: `controller` (REST), `service` (business logic and transactions), `repository` (Spring Data JPA), `entity`, `dto` and `exception` (global error handling).
+- **Database:** PostgreSQL. The schema is created only by Flyway migrations.
 
-### **2. Rodar o Backend (Spring Boot)**
+### Tech stack
 
-No diretório `/backend`:
+| Area | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5 (Web, Data JPA, Validation, Actuator), Lombok, Flyway, springdoc-openapi, Maven |
+| Database | PostgreSQL 16 (H2 in tests) |
+| Frontend | Angular 20, TypeScript, RxJS, reactive forms |
+| Tests | JUnit 5, Mockito, Spring MockMvc, Karma and Jasmine |
+| DevOps | Docker (multi-stage image, non-root user), Docker Compose, GitHub Actions, Dependabot |
+| Hosting | Render (API), Vercel (frontend), Neon (database) |
+
+### Project structure
+
+```text
+customer-manager-app/
+├─ backend/                         Spring Boot API
+│  ├─ src/main/java/com/pitercoding/customermanager/
+│  │  ├─ config/                    CORS and OpenAPI configuration
+│  │  ├─ controller/                REST endpoints
+│  │  ├─ dto/                       API models (PageResponse)
+│  │  ├─ entity/                    JPA entity with validation rules
+│  │  ├─ exception/                 Global error handling
+│  │  └─ repository/  service/      Spring Data and business logic
+│  ├─ src/main/resources/db/migration/   Flyway migrations
+│  ├─ src/test/                     Unit and integration tests
+│  └─ Dockerfile
+├─ frontend/                        Angular app
+│  └─ src/app/
+│     ├─ components/                Customer list, create and edit screens
+│     ├─ service/                   HTTP service and models
+│     └─ shared/                    Shared form fields and form helpers
+├─ docs/screenshots/                Images used in this README
+├─ .github/                         CI workflow, Dependabot, pull request template
+└─ docker-compose.yml               Local stack: PostgreSQL and the API
+```
+
+## Run it locally
+
+### Requirements
+
+- Docker Desktop (database and API)
+- Node.js 20 or newer and npm (frontend)
+- Java 21 (only to run or test the backend outside Docker)
 
 ```bash
-SPRING_PROFILES_ACTIVE=local mvn spring-boot:run
+git clone https://github.com/pitercoding/customer-manager-app.git
+cd customer-manager-app
 ```
 
-Windows PowerShell:
-
-```powershell
-$env:SPRING_PROFILES_ACTIVE="local"; mvn -q -DskipTests spring-boot:run
-```
-
-O backend estará disponível em: `http://localhost:8080/api/customers`
-
-### **3. Rodar o Frontend (Angular)**
-
-No diretório `/frontend`:
+### 1. Start the database and the API
 
 ```bash
+docker compose up -d --build
+```
+
+This starts PostgreSQL (host port **5433**, to avoid a clash with a PostgreSQL already running on 5432) and the API at http://localhost:8080. Swagger UI is at http://localhost:8080/swagger-ui.html. The credentials in `docker-compose.yml` are for local development only.
+
+Stop it with `docker compose down`. The data is kept in a volume; add `-v` to delete it.
+
+### 2. Start the frontend
+
+```bash
+cd frontend
 npm install
-ng serve
+npm start
 ```
 
-O frontend estará disponível em: `http://localhost:4200`
+Open http://localhost:4200. In development the app calls the API at `http://localhost:8080`.
 
-### **Produção (Render + Vercel)**
+### Run the API without Docker
 
-- Backend: Render (Spring Boot + PostgreSQL)
-- Frontend: Vercel (Angular)
-- Render env vars: `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SPRING_PROFILES_ACTIVE=prod`
+You need a PostgreSQL database; the defaults point to `localhost:5432` (see the variables below).
 
-## **Funcionalidades do Projeto**
+```bash
+cd backend
+SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
+```
 
-O **Customer Manager App** oferece um CRUD completo com uma interface moderna e responsiva.
+On Windows PowerShell: `$env:SPRING_PROFILES_ACTIVE="local"; .\mvnw.cmd spring-boot:run`
 
-### **Principais Funcionalidades**
+### Run the tests
 
-- **Criar Cliente:**  
-  Formulário reativo com validação e feedback visual.
+```bash
+# Backend: unit and integration tests (in-memory H2, no database needed)
+cd backend
+./mvnw verify
 
-- **Listar Clientes:**  
-  Tabela responsiva com botões de ação (Atualizar / Deletar).
+# Frontend: unit tests in headless Chrome, then a production build
+cd frontend
+npx ng test --watch=false --browsers=ChromeHeadlessCI
+npx ng build
+```
 
-- **Atualizar Cliente:**  
-  Edição de dados com formulário pré-preenchido via ID.
+If Karma cannot find Chrome, set the `CHROME_BIN` environment variable to the Chrome executable path.
 
-- **Deletar Cliente:**  
-  Exclusão com atualização instantânea da lista.
+### Backend configuration
 
-- **Interface Moderna:**  
-  - Tema Warm Sand com cards leves  
-  - Tipografia Manrope  
-  - Botões com hover e foco  
-  - Layout centralizado e responsivo  
+| Variable | Description | Default |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | `local` (SQL logging, local database defaults) or `prod` (everything from the environment) | none |
+| `DB_URL` | JDBC URL, for example `jdbc:postgresql://<host>/<db>?sslmode=require` | local: `jdbc:postgresql://localhost:5432/db_local_customer_manager_app`; required in `prod` |
+| `DB_USER` | Database user | local: `app_user`; required in `prod` |
+| `DB_PASSWORD` | Database password | local: `app_pass`; required in `prod` |
+| `CORS_ALLOWED_ORIGINS` | Allowed frontend origins, comma separated | local: `http://localhost:4200`; prod: the Vercel URL |
+| `PORT` | HTTP port | `8080` |
 
-- **Validação e erros amigáveis:**  
-  - Validação no frontend e backend  
-  - Mensagens claras por campo e erros 400 amigáveis  
+The frontend API URLs are set in `frontend/src/environments/` (`environment.ts` for development and `environment.prod.ts` for the production build).
 
-## **Screenshots**
+### Troubleshooting
 
-![Get all customers](docs/screenshots/get-all-customers.png)
-![Update customer](docs/screenshots/update-customer.png)
-![Add new customer](docs/screenshots/add-new-customer.png)
+- **`connection refused` or authentication errors:** another PostgreSQL may be using the port. The Compose database listens on `5433`; check that `docker ps` shows it as healthy.
+- **Port 8080 already in use:** stop the other process, or set `PORT` and update `apiBaseUrl` in `frontend/src/environments/environment.ts`.
+- **The list shows "Could not reach the server":** the API is not running, or `CORS_ALLOWED_ORIGINS` does not include the frontend origin. On the hosted demo it can also mean the free server is still waking up; use the retry button.
+- **The first Docker build looks stuck:** it downloads the Maven dependencies and can take a few minutes.
 
-## **Aprendizados Técnicos**
+## API
 
-Durante o desenvolvimento deste projeto foram aplicadas diversas boas práticas:
+Interactive documentation: [`/swagger-ui.html`](https://customer-manager-app-backend.onrender.com/swagger-ui.html) (OpenAPI spec at `/v3/api-docs`). The API has no authentication.
 
-- Uso de **componentes standalone** no Angular  
-- **Reactive Forms** com validação e patch de dados  
-- Integração REST entre **Angular e Spring Boot**  
-- Configuração de **CORS** e rotas dinâmicas  
-- Estilização moderna e **UX responsiva**
+| Method | Path | Description | Success |
+|---|---|---|---|
+| `POST` | `/api/customers` | Create a customer | `201` |
+| `GET` | `/api/customers?page=0&size=10` | List customers, paginated | `200` |
+| `GET` | `/api/customers/{id}` | Get one customer | `200` |
+| `PUT` | `/api/customers/{id}` | Update a customer | `200` |
+| `DELETE` | `/api/customers/{id}` | Delete a customer | `204` |
+| `GET` | `/actuator/health` | Health check (liveness at `/actuator/health/liveness`) | `200` |
 
-## **Contribuições**
+Example:
 
-Contribuições são muito bem-vindas!  
-Para colaborar:
+```bash
+curl -X POST http://localhost:8080/api/customers \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Racha Cuca","email":"racha.cuca@example.com","phone":"+1 415 555 0101"}'
 
-1. Faça um fork do repositório  
-2. Crie uma branch: `git checkout -b feature/nova-funcionalidade`  
-3. Commit suas alterações seguindo o padrão **Conventional Commits**  
-4. Envie um Pull Request
+curl "http://localhost:8080/api/customers?page=0&size=10"
+```
 
-## **Licença**
+The list returns a page object:
 
-Este projeto está sob a licença **MIT**.
+```json
+{
+  "content": [
+    { "id": 1, "name": "Racha Cuca", "email": "racha.cuca@example.com", "phone": "+1 415 555 0101" }
+  ],
+  "page": 0,
+  "size": 10,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
 
-## Autor
+Errors use the same JSON format:
 
-**Piter Gomes** — Aluno de Ciências da Computação (5º Semestre) & Desenvolvedor Full-Stack
+```json
+{
+  "message": "Validation failed",
+  "errors": { "email": "Email must be valid" },
+  "timestamp": "2026-12-03T12:00:00Z"
+}
+```
+
+| Status | Meaning |
+|---|---|
+| `400` | Invalid body, invalid `page` or `size`, or malformed JSON |
+| `404` | The customer or the route does not exist |
+| `405` | HTTP method not supported on this route |
+| `500` | Unexpected error (details are logged on the server, not returned) |
+
+## Database
+
+Flyway runs the migrations in `backend/src/main/resources/db/migration` when the application starts. `V1__create_customer_table.sql` creates the `customer` table (`id`, `name`, `email`, `phone`). The migration is idempotent and the baseline is set to version 0, so a database created before Flyway was introduced is adopted without being recreated. To change the schema, add a new migration; never edit one that was already applied.
+
+## Quality: tests and CI
+
+- **Backend:** unit tests for the service and the controller, and integration tests that run the whole stack through MockMvc against an in-memory database. They cover validation, the error format, pagination and ordering, the health and OpenAPI endpoints, and CORS.
+- **Frontend:** unit tests for the HTTP service (URLs, methods and pagination parameters), the list, create and edit components, and the shared form helpers.
+- **GitHub Actions** (`.github/workflows/ci.yml`) runs on every pull request and push to `main`: the backend `verify`, and the frontend tests and production build.
+- **Dependabot** opens weekly grouped pull requests for Maven, npm, Docker and GitHub Actions. Major version updates are left for manual decisions.
+
+## Deployment
+
+| Part | Service | Notes |
+|---|---|---|
+| Frontend | [Vercel](https://vercel.com) | Root directory `frontend`. |
+| Backend | [Render](https://render.com) | Docker web service built from `backend/Dockerfile`, free plan, health check path `/actuator/health/liveness`. The image runs as a non-root user. |
+| Database | [Neon](https://neon.com) | Managed PostgreSQL. Flyway creates the schema on the first start. |
+
+Environment variables set on Render: `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (format `jdbc:postgresql://<host>/<database>?sslmode=require`), `DB_USER`, `DB_PASSWORD` and, if you use another frontend URL, `CORS_ALLOWED_ORIGINS`. No secret is stored in the repository.
+
+To deploy your own copy: create the Neon database, create the Render service from the repository with the variables above, set `apiBaseUrl` in `frontend/src/environments/environment.prod.ts` to the Render URL, and import the repository on Vercel with `frontend` as the root directory.
+
+**Free plan limits:** the Render service sleeps after about 15 minutes without traffic and takes up to a minute to wake up, and the Neon database suspends when idle. Limits can change, so check each provider's pricing page.
+
+## Limitations and ideas
+
+This is a portfolio demo, so some choices are intentional:
+
+- **No authentication.** The API and the app are public, so anyone can change the data. A real product would add sign-in and roles.
+- There is no search or filter in the list, and no rate limiting.
+- Spring Boot 3.5 reached the end of its open-source support on 2026-06-30, so a future upgrade to the next supported line is planned.
+- A few npm audit findings remain in development-only tooling; the fix requires a major Angular CLI upgrade.
+
+Possible next steps: authentication, search and sorting options, an upgrade to the current Spring Boot and Angular releases, and end-to-end tests.
+
+## License
+
+This project is licensed under the **MIT License**.
+
+## Author
+
+**Piter Gomes** — Computer Science Student & Full-Stack Developer
 
 [Email](mailto:piterg.bio@gmail.com) | [LinkedIn](https://www.linkedin.com/in/piter-gomes-4a39281a1/) | [GitHub](https://github.com/pitercoding) | [Portfolio](https://portfolio-pitergomes.vercel.app/)
