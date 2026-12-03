@@ -56,5 +56,13 @@
         }
       </tbody>
     </table>
+
+    @if (totalPages > 1) {
+      <nav class="pager" aria-label="Customer pages">
+        <button type="button" class="btn-pager" (click)="previousPage()" [disabled]="page === 0 || paging">Previous</button>
+        <span class="pager-info" aria-live="polite">Page {{ page + 1 }} of {{ totalPages }} ({{ totalElements }} customers)</span>
+        <button type="button" class="btn-pager" (click)="nextPage()" [disabled]="page >= totalPages - 1 || paging">Next</button>
+      </nav>
+    }
   }
 </div>

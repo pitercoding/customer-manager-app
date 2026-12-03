@@ -48,6 +48,6 @@ class OperationalEndpointsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("Customer Manager API"))
                 .andExpect(jsonPath("$.paths['/api/customers']").exists())
-                .andExpect(jsonPath("$.paths['/api/customer/{id}']").exists());
+                .andExpect(jsonPath("$.paths['/api/customers/{id}']").exists());
     }
 }

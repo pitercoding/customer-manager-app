@@ -6,6 +6,8 @@ import com.pitercoding.customermanager.service.CustomerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -48,19 +50,49 @@ class CustomerControllerTest {
     }
 
     @Test
-    void listReturnsCustomers() throws Exception {
-        when(service.getCustomers()).thenReturn(List.of(customer()));
+    void listReturnsAPageOfCustomersWithDefaults() throws Exception {
+        when(service.getCustomers(0, 10)).thenReturn(new PageImpl<>(List.of(customer()), PageRequest.of(0, 10), 1));
 
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Racha Cuca"));
+                .andExpect(jsonPath("$.content[0].name").value("Racha Cuca"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void listPassesPageAndSizeToTheService() throws Exception {
+        when(service.getCustomers(2, 5)).thenReturn(new PageImpl<>(List.of(), PageRequest.of(2, 5), 11));
+
+        mockMvc.perform(get("/api/customers").param("page", "2").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.totalPages").value(3));
+    }
+
+    @Test
+    void listRejectsInvalidPaginationParameters() throws Exception {
+        mockMvc.perform(get("/api/customers").param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.page").exists());
+        mockMvc.perform(get("/api/customers").param("size", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.size").exists());
+        mockMvc.perform(get("/api/customers").param("size", "101"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/customers").param("page", "abc"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @Test
     void getByIdReturnsCustomer() throws Exception {
         when(service.getCustomer(1L)).thenReturn(customer());
 
-        mockMvc.perform(get("/api/customer/1"))
+        mockMvc.perform(get("/api/customers/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("racha.cuca@example.com"));
     }
@@ -69,14 +101,14 @@ class CustomerControllerTest {
     void getByIdReturns404WhenMissing() throws Exception {
         when(service.getCustomer(9L)).thenThrow(new CustomerNotFoundException(9L));
 
-        mockMvc.perform(get("/api/customer/9"))
+        mockMvc.perform(get("/api/customers/9"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Customer not found with id 9"));
     }
 
     @Test
     void getByIdReturns400WhenIdIsNotNumeric() throws Exception {
-        mockMvc.perform(get("/api/customer/abc"))
+        mockMvc.perform(get("/api/customers/abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Invalid value for parameter 'id'"));
     }
@@ -85,8 +117,8 @@ class CustomerControllerTest {
     void createReturnsSavedCustomer() throws Exception {
         when(service.createCustomer(any(Customer.class))).thenReturn(customer());
 
-        mockMvc.perform(post("/api/customer").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isOk())
+        mockMvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1));
     }
 
@@ -94,7 +126,7 @@ class CustomerControllerTest {
     void createReturns400WithFieldErrorsWhenInvalid() throws Exception {
         String invalid = "{\"name\":\"x\",\"email\":\"bad\",\"phone\":\"1\"}";
 
-        mockMvc.perform(post("/api/customer").contentType(MediaType.APPLICATION_JSON).content(invalid))
+        mockMvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON).content(invalid))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"))
                 .andExpect(jsonPath("$.errors.name").exists())
@@ -105,7 +137,7 @@ class CustomerControllerTest {
 
     @Test
     void createReturns400WhenJsonIsMalformed() throws Exception {
-        mockMvc.perform(post("/api/customer").contentType(MediaType.APPLICATION_JSON).content("{bad"))
+        mockMvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON).content("{bad"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Malformed JSON request body"));
     }
@@ -114,7 +146,7 @@ class CustomerControllerTest {
     void updateReturnsUpdatedCustomer() throws Exception {
         when(service.updateCustomer(eq(1L), any(Customer.class))).thenReturn(customer());
 
-        mockMvc.perform(put("/api/customer/1").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        mockMvc.perform(put("/api/customers/1").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Racha Cuca"));
     }
@@ -123,13 +155,13 @@ class CustomerControllerTest {
     void updateReturns404WhenMissing() throws Exception {
         when(service.updateCustomer(eq(9L), any(Customer.class))).thenThrow(new CustomerNotFoundException(9L));
 
-        mockMvc.perform(put("/api/customer/9").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        mockMvc.perform(put("/api/customers/9").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void deleteReturns204() throws Exception {
-        mockMvc.perform(delete("/api/customer/1"))
+        mockMvc.perform(delete("/api/customers/1"))
                 .andExpect(status().isNoContent());
     }
 
@@ -137,13 +169,13 @@ class CustomerControllerTest {
     void deleteReturns404WhenMissing() throws Exception {
         doThrow(new CustomerNotFoundException(9L)).when(service).deleteCustomer(9L);
 
-        mockMvc.perform(delete("/api/customer/9"))
+        mockMvc.perform(delete("/api/customers/9"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void unexpectedErrorReturns500WithoutLeakingDetails() throws Exception {
-        when(service.getCustomers()).thenThrow(new IllegalStateException("db password is hunter2"));
+        when(service.getCustomers(0, 10)).thenThrow(new IllegalStateException("db password is hunter2"));
 
         mockMvc.perform(get("/api/customers"))
                 .andExpect(status().isInternalServerError())
