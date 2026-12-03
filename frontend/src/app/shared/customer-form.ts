@@ -43,3 +43,5 @@ export function extractServerError(err: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+export type CustomerForm = ReturnType<typeof buildCustomerForm>;
