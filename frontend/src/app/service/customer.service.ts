@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Customer, CustomerPayload } from './customer';
+import { Customer, CustomerPayload } from './customer.model';
 import { environment } from '../../environments/environment';
 
 const BASE_URL = environment.apiBaseUrl;
@@ -14,17 +14,17 @@ export class CustomerService {
   constructor(private http: HttpClient) {}
 
   // POST - create new customer
-  postCustomer(customer: CustomerPayload): Observable<Customer> {
+  createCustomer(customer: CustomerPayload): Observable<Customer> {
     return this.http.post<Customer>(`${BASE_URL}/api/customer`, customer);
   }
 
   // GET - all customers
-  getAllCustomer(): Observable<Customer[]> {
+  getCustomers(): Observable<Customer[]> {
     return this.http.get<Customer[]>(`${BASE_URL}/api/customers`);
   }
 
   // GET - customer by id
-  getCustomerById(id: number): Observable<Customer> {
+  getCustomer(id: number): Observable<Customer> {
     return this.http.get<Customer>(`${BASE_URL}/api/customer/${id}`);
   }
 

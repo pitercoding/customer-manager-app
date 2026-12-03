@@ -17,7 +17,7 @@ module.exports = function (config) {
       suppressAll: true, // removes duplicated traces
     },
     coverageReporter: {
-      dir: require('path').join(__dirname, './coverage/crud_angular'),
+      dir: require('path').join(__dirname, './coverage/customer-manager'),
       subdir: '.',
       reporters: [{ type: 'html' }, { type: 'text-summary' }],
     },

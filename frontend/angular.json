@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "crud_angular": {
+    "customer-manager": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -62,10 +62,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "crud_angular:build:production"
+              "buildTarget": "customer-manager:build:production"
             },
             "development": {
-              "buildTarget": "crud_angular:build:development"
+              "buildTarget": "customer-manager:build:development"
             }
           },
           "defaultConfiguration": "development"

@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
-import { PostCustomerComponent } from './components/post-customer/post-customer.component';
-import { GetAllCustomersComponent } from './components/get-all-customers/get-all-customers.component';
-import { UpdateCustomerComponent } from './components/update-customer/update-customer.component';
+import { CustomerListComponent } from './components/customer-list/customer-list.component';
+import { CustomerCreateComponent } from './components/customer-create/customer-create.component';
+import { CustomerEditComponent } from './components/customer-edit/customer-edit.component';
 
 export const routes: Routes = [
-  { path: 'customer', component: PostCustomerComponent },
-  { path: '', component: GetAllCustomersComponent },
-  { path: "customer/:id", component: UpdateCustomerComponent }
+  { path: '', component: CustomerListComponent },
+  { path: 'customers/new', component: CustomerCreateComponent },
+  { path: 'customers/:id/edit', component: CustomerEditComponent },
 ];
