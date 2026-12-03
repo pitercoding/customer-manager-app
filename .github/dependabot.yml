@@ -1,0 +1,73 @@
+version: 2
+
+updates:
+  # Backend: Spring Boot, Flyway, springdoc, PostgreSQL driver, test libraries
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Spring Boot major upgrades are migrations; do them manually
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major"]
+
+  # Frontend: Angular, RxJS, Karma/Jasmine, TypeScript
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # Angular packages pin each other as exact peer dependencies, so they must move together
+      angular:
+        patterns: ["@angular/*"]
+        update-types: [minor, patch]
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Angular major upgrades (and the TypeScript/Node versions they require) are done manually
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+
+  # Backend Docker image (Maven build stage and JRE runtime stage)
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # Stay on Java 21 (the version the project targets)
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
+      - dependency-name: maven
+        update-types: ["version-update:semver-major"]
+
+  # Versions of the actions used in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "ci"
+    groups:
+      github-actions:
+        patterns: ["*"]
